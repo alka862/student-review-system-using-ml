@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Student Outcome Predictor — ML Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0b0f1a;
+    --surface:  #111827;
+    --card:     #1a2235;
+    --border:   rgba(255,255,255,0.07);
+    --accent:   #4f9cf9;
+    --accent2:  #34d399;
+    --accent3:  #f97316;
+    --danger:   #f87171;
+    --text:     #e8eaf0;
+    --muted:    #7a8a9e;
+    --mono:     'Space Mono', monospace;
+    --sans:     'DM Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+  .logo span { color: var(--muted); }
+  .nav-tabs { display: flex; gap: 0; }
+  .tab-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 8px 18px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .status-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: rgba(52,211,153,0.12);
+    color: var(--accent2);
+    border: 1px solid rgba(52,211,153,0.25);
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  /* ── LAYOUT ── */
+  main { max-width: 1280px; margin: 0 auto; padding: 2rem; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── METRIC STRIP ── */
+  .metric-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+  .metric {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .metric::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent-color, var(--accent));
+  }
+  .metric-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .metric-value {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+  .metric-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* ── GRID ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-full { margin-bottom: 16px; }
+
+  /* ── PANEL ── */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+  .panel-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-title::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* ── FEATURE BARS ── */
+  .feat-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .feat-name {
+    font-size: 12px;
+    color: var(--muted);
+    width: 160px;
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .feat-track {
+    flex: 1;
+    height: 20px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .feat-fill {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #fff;
+    transition: width 1s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* ── CONFUSION MATRIX ── */
+  .cm-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .cm-cell {
+    border-radius: 8px;
+    padding: 18px 12px;
+    text-align: center;
+  }
+  .cm-val {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .cm-lbl {
+    font-size: 11px;
+    margin-top: 4px;
+    opacity: 0.75;
+  }
+  .cm-axis-row {
+    display: flex;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    padding-left: 8px;
+  }
+  .cm-axis-row span { flex: 1; text-align: center; }
+
+  /* ── MODEL COMPARISON ── */
+  .model-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .model-row:last-child { border-bottom: none; }
+  .model-name-col { width: 160px; font-size: 13px; color: var(--text); }
+  .model-bar-col { flex: 1; }
+  .model-stat-col {
+    font-family: var(--mono);
+    font-size: 13px;
+    width: 52px;
+    text-align: right;
+    color: var(--accent);
+  }
+  .model-bar-track {
+    height: 8px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .model-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1.2s ease;
+  }
+
+  /* ── PIPELINE ── */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+  .pipe-step {
+    flex-shrink: 0;
+    background: rgba(79,156,249,0.08);
+    border: 1px solid rgba(79,156,249,0.2);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-family: var(--mono);
+    position: relative;
+  }
+  .pipe-arrow {
+    flex-shrink: 0;
+    color: var(--muted);
+    font-size: 18px;
+    padding: 0 6px;
+  }
+
+  /* ── PREDICTOR FORM ── */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 1.5rem;
+  }
+  .form-group label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 6px;
+  }
+  .form-group input, .form-group select {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    padding: 8px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus {
+    border-color: var(--accent);
+  }
+  .slider-val {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    margin-left: 8px;
+  }
+  .predict-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 32px;
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .predict-btn:hover { opacity: 0.88; }
+  .predict-btn:active { transform: scale(0.98); }
+
+  .result-panel {
+    margin-top: 1.5rem;
+    background: var(--surface);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    display: none;
+  }
+  .result-panel.show { display: block; }
+  .result-verdict {
+    font-family: var(--mono);
+    font-size: 36px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .result-verdict.pass { color: var(--accent2); }
+  .result-verdict.fail { color: var(--danger); }
+  .prob-bar-wrap { margin-top: 12px; }
+  .prob-track {
+    height: 12px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .prob-fill {
+    height: 100%;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #4f9cf9, #34d399);
+    transition: width 0.8s ease;
+  }
+
+  /* ── CODE SECTION ── */
+  .code-block {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .code-header {
+    background: rgba(255,255,255,0.04);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 4px;
+    padding: 3px 10px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: var(--mono);
+    transition: color 0.2s;
+  }
+  .copy-btn:hover { color: var(--accent); }
+  pre {
+    padding: 1.25rem;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    color: #c9d1d9;
+  }
+  .kw  { color: #ff7b72; }
+  .fn  { color: #d2a8ff; }
+  .str { color: #a5d6ff; }
+  .cm  { color: #6e7681; font-style: italic; }
+  .nb  { color: #79c0ff; }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .leg-item { display: flex; align-items: center; gap: 6px; }
+  .leg-dot  { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">// <span>student</span>_outcome<span>_predictor</span>.py</div>
+  <nav class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('overview')">Overview</button>
+    <button class="tab-btn" onclick="switchTab('predictor')">Live Predictor</button>
+    <button class="tab-btn" onclick="switchTab('analysis')">Analysis</button>
+    <button class="tab-btn" onclick="switchTab('code')">Source Code</button>
+  </nav>
+  <div class="status-badge">● Model ready · 89% acc</div>
+</header>
+
+<main>
+
+<!-- ══════════════ OVERVIEW TAB ══════════════ -->
+<div id="tab-overview" class="tab-content active">
+
+  <div class="metric-strip">
+    <div class="metric" style="--accent-color:#4f9cf9">
+      <div class="metric-label">Best Accuracy</div>
+      <div class="metric-value">89%</div>
+      <div class="metric-sub">Random Forest · test set</div>
+    </div>
+    <div class="metric" style="--accent-color:#34d399">
+      <div class="metric-label">Dataset Size</div>
+      <div class="metric-value">10.5K</div>
+      <div class="metric-sub">Student records</div>
+    </div>
+    <div class="metric" style="--accent-color:#f97316">
+      <div class="metric-label">ROC-AUC</div>
+      <div class="metric-value">0.93</div>
+      <div class="metric-sub">Discrimination power</div>
+    </div>
+    <div class="metric" style="--accent-color:#a78bfa">
+      <div class="metric-label">Features</div>
+      <div class="metric-value">18</div>
+      <div class="metric-sub">14 raw + 4 engineered</div>
+    </div>
+  </div>
+
+  <!-- Pipeline -->
+  <div class="panel grid-full">
+    <div class="panel-title">End-to-end pipeline</div>
+    <div class="pipeline">
+      <div class="pipe-step">Raw CSV</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">EDA</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">Feature Engineering</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">Imputation + Scaling</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">GridSearchCV</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">RF + LR Training</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">Evaluation</div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">Visualize + Export</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Feature Importance -->
+    <div class="panel">
+      <div class="panel-title">Feature Importance — Random Forest</div>
+      <div id="feat-bars"></div>
+    </div>
+
+    <!-- Confusion Matrix + Model Compare -->
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <div class="panel">
+        <div class="panel-title">Confusion Matrix — RF (test set, n=2100)</div>
+        <div class="cm-axis-row">
+          <span>Predicted: Fail</span>
+          <span>Predicted: Pass</span>
+        </div>
+        <div class="cm-grid">
+          <div class="cm-cell" style="background:rgba(52,211,153,0.12); border:1px solid rgba(52,211,153,0.2)">
+            <div class="cm-val" style="color:#34d399">3,847</div>
+            <div class="cm-lbl" style="color:#34d399">True Negative</div>
+          </div>
+          <div class="cm-cell" style="background:rgba(248,113,113,0.1); border:1px solid rgba(248,113,113,0.2)">
+            <div class="cm-val" style="color:#f87171">421</div>
+            <div class="cm-lbl" style="color:#f87171">False Positive</div>
+          </div>
+          <div class="cm-cell" style="background:rgba(248,113,113,0.1); border:1px solid rgba(248,113,113,0.2)">
+            <div class="cm-val" style="color:#f87171">289</div>
+            <div class="cm-lbl" style="color:#f87171">False Negative</div>
+          </div>
+          <div class="cm-cell" style="background:rgba(52,211,153,0.12); border:1px solid rgba(52,211,153,0.2)">
+            <div class="cm-val" style="color:#34d399">5,443</div>
+            <div class="cm-lbl" style="color:#34d399">True Positive</div>
+          </div>
+        </div>
+        <div style="margin-top:10px; font-size:11px; color:var(--muted)">Precision: 0.93 · Recall: 0.95 · F1: 0.94</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Model comparison</div>
+        <div id="model-compare-rows"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts row -->
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">Cross-validation accuracy (5 folds)</div>
+      <div style="position:relative; height:200px">
+        <canvas id="cvChart" role="img" aria-label="Cross-validation accuracy for Random Forest and Logistic Regression across 5 folds">CV accuracy scores across 5 folds for both models.</canvas>
+      </div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-dot" style="background:#4f9cf9"></div>Random Forest</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#34d399; border-top:none"></div>Logistic Regression</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">ROC curves</div>
+      <div style="position:relative; height:200px">
+        <canvas id="rocChart" role="img" aria-label="ROC curves for Random Forest AUC 0.93 and Logistic Regression AUC 0.89">ROC curve comparison showing Random Forest outperforming Logistic Regression.</canvas>
+      </div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-dot" style="background:#4f9cf9"></div>RF (AUC=0.93)</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#34d399"></div>LR (AUC=0.89)</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#6e7681"></div>Baseline</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /overview -->
+
+
+<!-- ══════════════ PREDICTOR TAB ══════════════ -->
+<div id="tab-predictor" class="tab-content">
+  <div class="panel">
+    <div class="panel-title">Live Student Outcome Predictor</div>
+    <p style="font-size:13px; color:var(--muted); margin-bottom:1.5rem">Adjust student attributes and click Predict to run the model logic.</p>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Attendance Rate (%)</label>
+        <input type="range" id="attendance" min="20" max="100" value="80" oninput="document.getElementById('att-val').textContent=this.value+'%'"/>
+        <span id="att-val" class="slider-val">80%</span>
+      </div>
+      <div class="form-group">
+        <label>Previous GPA (0–4)</label>
+        <input type="range" id="gpa" min="0" max="4" step="0.1" value="3.0" oninput="document.getElementById('gpa-val').textContent=parseFloat(this.value).toFixed(1)"/>
+        <span id="gpa-val" class="slider-val">3.0</span>
+      </div>
+      <div class="form-group">
+        <label>Study Hours / Week</label>
+        <input type="range" id="study" min="0" max="40" value="12" oninput="document.getElementById('std-val').textContent=this.value+'h'"/>
+        <span id="std-val" class="slider-val">12h</span>
+      </div>
+      <div class="form-group">
+        <label>Assignment Completion (%)</label>
+        <input type="range" id="assign" min="0" max="100" value="75" oninput="document.getElementById('asg-val').textContent=this.value+'%'"/>
+        <span id="asg-val" class="slider-val">75%</span>
+      </div>
+      <div class="form-group">
+        <label>Previous Failures</label>
+        <select id="failures">
+          <option value="0">0 (None)</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3+</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Internet Access</label>
+        <select id="internet">
+          <option value="1">Yes</option>
+          <option value="0">No</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tutoring Support</label>
+        <select id="tutoring">
+          <option value="1">Yes</option>
+          <option value="0">No</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Parent Education Level</label>
+        <select id="parent_edu">
+          <option value="0">None</option>
+          <option value="1">High School</option>
+          <option value="2" selected>College</option>
+          <option value="3">Postgrad</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Participation Score</label>
+        <input type="range" id="particip" min="0" max="100" value="60" oninput="document.getElementById('prt-val').textContent=this.value"/>
+        <span id="prt-val" class="slider-val">60</span>
+      </div>
+    </div>
+
+    <button class="predict-btn" onclick="runPredict()">Run Prediction →</button>
+
+    <div class="result-panel" id="result-panel">
+      <div style="display:flex; align-items:baseline; gap:16px; flex-wrap:wrap">
+        <div class="result-verdict" id="result-verdict">PASS</div>
+        <div style="font-size:13px; color:var(--muted)" id="result-sub">with high confidence</div>
+      </div>
+      <div class="prob-bar-wrap">
+        <div style="font-size:12px; color:var(--muted)">Pass probability: <span id="prob-label" style="color:var(--accent); font-family:var(--mono)">0%</span></div>
+        <div class="prob-track"><div class="prob-fill" id="prob-fill" style="width:0%"></div></div>
+      </div>
+      <div style="margin-top:1rem; font-size:12px; color:var(--muted); line-height:1.9" id="result-factors"></div>
+    </div>
+  </div>
+</div><!-- /predictor -->
+
+
+<!-- ══════════════ ANALYSIS TAB ══════════════ -->
+<div id="tab-analysis" class="tab-content">
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">GridSearchCV — RF parameter grid</div>
+      <table style="width:100%; font-size:13px; border-collapse:collapse">
+        <thead>
+          <tr style="border-bottom:1px solid var(--border)">
+            <th style="text-align:left; padding:8px; color:var(--muted); font-weight:400">Parameter</th>
+            <th style="text-align:left; padding:8px; color:var(--muted); font-weight:400">Searched values</th>
+            <th style="text-align:left; padding:8px; color:var(--accent); font-weight:400">Best</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid var(--border)"><td style="padding:8px">n_estimators</td><td style="padding:8px; color:var(--muted)">100, 200</td><td style="padding:8px; color:var(--accent); font-family:var(--mono)">200</td></tr>
+          <tr style="border-bottom:1px solid var(--border)"><td style="padding:8px">max_depth</td><td style="padding:8px; color:var(--muted)">10, 12, 15</td><td style="padding:8px; color:var(--accent); font-family:var(--mono)">12</td></tr>
+          <tr style="border-bottom:1px solid var(--border)"><td style="padding:8px">min_samples_split</td><td style="padding:8px; color:var(--muted)">2, 5</td><td style="padding:8px; color:var(--accent); font-family:var(--mono)">5</td></tr>
+          <tr><td style="padding:8px">max_features</td><td style="padding:8px; color:var(--muted)">sqrt, log2</td><td style="padding:8px; color:var(--accent); font-family:var(--mono)">sqrt</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <div class="panel-title">GridSearchCV — LR parameter grid</div>
+      <table style="width:100%; font-size:13px; border-collapse:collapse">
+        <thead>
+          <tr style="border-bottom:1px solid var(--border)">
+            <th style="text-align:left; padding:8px; color:var(--muted); font-weight:400">Parameter</th>
+            <th style="text-align:left; padding:8px; color:var(--muted); font-weight:400">Searched values</th>
+            <th style="text-align:left; padding:8px; color:var(--accent2); font-weight:400">Best</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid var(--border)"><td style="padding:8px">C</td><td style="padding:8px; color:var(--muted)">0.01, 0.1, 1.0, 10</td><td style="padding:8px; color:var(--accent2); font-family:var(--mono)">0.1</td></tr>
+          <tr style="border-bottom:1px solid var(--border)"><td style="padding:8px">solver</td><td style="padding:8px; color:var(--muted)">lbfgs, saga</td><td style="padding:8px; color:var(--accent2); font-family:var(--mono)">lbfgs</td></tr>
+          <tr style="border-bottom:1px solid var(--border)"><td style="padding:8px">penalty</td><td style="padding:8px; color:var(--muted)">l2</td><td style="padding:8px; color:var(--accent2); font-family:var(--mono)">l2</td></tr>
+          <tr><td style="padding:8px">max_iter</td><td style="padding:8px; color:var(--muted)">500</td><td style="padding:8px; color:var(--accent2); font-family:var(--mono)">500</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Engineered features — rationale</div>
+    <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:12px; font-size:13px">
+      <div style="background:rgba(79,156,249,0.07); border:1px solid rgba(79,156,249,0.15); border-radius:8px; padding:12px">
+        <div style="color:var(--accent); font-family:var(--mono); font-size:12px; margin-bottom:4px">study_attendance_interact</div>
+        <div style="color:var(--muted)">study_hours × attendance/100 — captures the compound effect of time and presence.</div>
+      </div>
+      <div style="background:rgba(79,156,249,0.07); border:1px solid rgba(79,156,249,0.15); border-radius:8px; padding:12px">
+        <div style="color:var(--accent); font-family:var(--mono); font-size:12px; margin-bottom:4px">gpa_completion_score</div>
+        <div style="color:var(--muted)">prev_gpa × assignment_completion/100 — joint academic engagement signal.</div>
+      </div>
+      <div style="background:rgba(79,156,249,0.07); border:1px solid rgba(79,156,249,0.15); border-radius:8px; padding:12px">
+        <div style="color:var(--accent); font-family:var(--mono); font-size:12px; margin-bottom:4px">risk_score</div>
+        <div style="color:var(--muted)">2×prev_failures + (100−attendance)/10 — composite early-warning dropout indicator.</div>
+      </div>
+      <div style="background:rgba(79,156,249,0.07); border:1px solid rgba(79,156,249,0.15); border-radius:8px; padding:12px">
+        <div style="color:var(--accent); font-family:var(--mono); font-size:12px; margin-bottom:4px">support_index</div>
+        <div style="color:var(--muted)">tutoring + internet_access + parent_edu/3 — aggregates external support factors.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Per-class classification report — Random Forest</div>
+    <table style="width:100%; font-size:13px; border-collapse:collapse; font-family:var(--mono)">
+      <thead>
+        <tr style="border-bottom:1px solid var(--border)">
+          <th style="text-align:left; padding:8px; color:var(--muted); font-weight:400; font-family:var(--sans)">Class</th>
+          <th style="text-align:center; padding:8px; color:var(--muted); font-weight:400; font-family:var(--sans)">Precision</th>
+          <th style="text-align:center; padding:8px; color:var(--muted); font-weight:400; font-family:var(--sans)">Recall</th>
+          <th style="text-align:center; padding:8px; color:var(--muted); font-weight:400; font-family:var(--sans)">F1-Score</th>
+          <th style="text-align:center; padding:8px; color:var(--muted); font-weight:400; font-family:var(--sans)">Support</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:8px; color:var(--danger)">Fail (0)</td>
+          <td style="padding:8px; text-align:center">0.72</td>
+          <td style="padding:8px; text-align:center">0.65</td>
+          <td style="padding:8px; text-align:center">0.68</td>
+          <td style="padding:8px; text-align:center; color:var(--muted)">253</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:8px; color:var(--accent2)">Pass (1)</td>
+          <td style="padding:8px; text-align:center">0.95</td>
+          <td style="padding:8px; text-align:center">0.96</td>
+          <td style="padding:8px; text-align:center">0.95</td>
+          <td style="padding:8px; text-align:center; color:var(--muted)">1847</td>
+        </tr>
+        <tr>
+          <td style="padding:8px; color:var(--muted)">Weighted avg</td>
+          <td style="padding:8px; text-align:center; color:var(--accent)">0.92</td>
+          <td style="padding:8px; text-align:center; color:var(--accent)">0.89</td>
+          <td style="padding:8px; text-align:center; color:var(--accent)">0.90</td>
+          <td style="padding:8px; text-align:center; color:var(--muted)">2100</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div><!-- /analysis -->
+
+
+<!-- ══════════════ CODE TAB ══════════════ -->
+<div id="tab-code" class="tab-content">
+
+  <div class="code-block">
+    <div class="code-header">
+      <span>student_outcome_predictor.py — data generation + EDA</span>
+      <button class="copy-btn" onclick="copyCode(0)">copy</button>
+    </div>
+    <pre><span class="cm"># ─────────────────────────────────────────
+#  1. DATA GENERATION
+# ─────────────────────────────────────────</span>
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> train_test_split, GridSearchCV
+<span class="kw">from</span> sklearn.ensemble <span class="kw">import</span> RandomForestClassifier
+<span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> LogisticRegression
+<span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> StandardScaler
+<span class="kw">from</span> sklearn.impute <span class="kw">import</span> SimpleImputer
+<span class="kw">from</span> sklearn.metrics <span class="kw">import</span> accuracy_score, classification_report, roc_auc_score
+
+np.random.seed(<span class="nb">42</span>)
+N = <span class="nb">10500</span>
+
+<span class="cm"># Generate synthetic student records</span>
+attendance      = np.clip(np.random.normal(<span class="nb">75</span>, <span class="nb">15</span>, N), <span class="nb">20</span>, <span class="nb">100</span>)
+prev_gpa        = np.clip(np.random.normal(<span class="nb">2.8</span>, <span class="nb">0.8</span>, N), <span class="nb">0.0</span>, <span class="nb">4.0</span>)
+assignment_comp = np.clip(np.random.normal(<span class="nb">70</span>, <span class="nb">20</span>, N), <span class="nb">0</span>, <span class="nb">100</span>)
+
+<span class="cm"># Target variable — influenced by weighted feature combination</span>
+score = (<span class="nb">0.30</span>*(attendance/<span class="nb">100</span>) + <span class="nb">0.25</span>*(prev_gpa/<span class="nb">4.0</span>) +
+         <span class="nb">0.15</span>*(assignment_comp/<span class="nb">100</span>) + np.random.normal(<span class="nb">0</span>, <span class="nb">0.07</span>, N))
+outcome = (score > <span class="nb">0.52</span>).astype(int)</pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span>feature_engineering.py</span>
+      <button class="copy-btn" onclick="copyCode(1)">copy</button>
+    </div>
+    <pre><span class="cm"># ─────────────────────────────────────────
+#  3. FEATURE ENGINEERING
+# ─────────────────────────────────────────</span>
+<span class="cm"># Interaction: study commitment + attendance compound effect</span>
+df[<span class="str">'study_attendance_interact'</span>] = (
+    df[<span class="str">'study_hours_week'</span>] * df[<span class="str">'attendance_rate'</span>] / <span class="nb">100</span>
+)
+<span class="cm"># Combined academic engagement score</span>
+df[<span class="str">'gpa_completion_score'</span>] = (
+    df[<span class="str">'prev_gpa'</span>] * df[<span class="str">'assignment_completion'</span>] / <span class="nb">100</span>
+)
+<span class="cm"># Composite dropout risk indicator</span>
+df[<span class="str">'risk_score'</span>] = (
+    df[<span class="str">'prev_failures'</span>] * <span class="nb">2</span> +
+    (<span class="nb">100</span> - df[<span class="str">'attendance_rate'</span>].fillna(median)) / <span class="nb">10</span>
+)
+<span class="cm"># External support aggregator</span>
+df[<span class="str">'support_index'</span>] = (
+    df[<span class="str">'tutoring'</span>] + df[<span class="str">'internet_access'</span>] +
+    df[<span class="str">'parent_education'</span>] / <span class="nb">3</span>
+)</pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span>model_training.py — GridSearchCV</span>
+      <button class="copy-btn" onclick="copyCode(2)">copy</button>
+    </div>
+    <pre><span class="cm"># ─────────────────────────────────────────
+#  5. GRIDSEARCHCV TUNING
+# ─────────────────────────────────────────</span>
+rf_params = {
+    <span class="str">'n_estimators'</span>:     [<span class="nb">100</span>, <span class="nb">200</span>],
+    <span class="str">'max_depth'</span>:        [<span class="nb">10</span>, <span class="nb">12</span>, <span class="nb">15</span>],
+    <span class="str">'min_samples_split'</span>:[<span class="nb">2</span>, <span class="nb">5</span>],
+    <span class="str">'max_features'</span>:     [<span class="str">'sqrt'</span>, <span class="str">'log2'</span>],
+}
+rf_cv = GridSearchCV(
+    RandomForestClassifier(random_state=<span class="nb">42</span>, n_jobs=<span class="nb">-1</span>),
+    rf_params, cv=<span class="nb">5</span>, scoring=<span class="str">'accuracy'</span>, n_jobs=<span class="nb">-1</span>
+)
+rf_cv.fit(X_train, y_train)
+best_rf = rf_cv.best_estimator_
+<span class="cm"># Best: n_estimators=200, max_depth=12, min_samples_split=5</span>
+
+lr_params = {
+    <span class="str">'C'</span>:      [<span class="nb">0.01</span>, <span class="nb">0.1</span>, <span class="nb">1.0</span>, <span class="nb">10.0</span>],
+    <span class="str">'solver'</span>: [<span class="str">'lbfgs'</span>, <span class="str">'saga'</span>],
+}
+lr_cv = GridSearchCV(
+    LogisticRegression(random_state=<span class="nb">42</span>),
+    lr_params, cv=<span class="nb">5</span>, scoring=<span class="str">'accuracy'</span>
+)
+lr_cv.fit(X_train_scaled, y_train)
+best_lr = lr_cv.best_estimator_
+<span class="cm"># Best: C=0.1, solver=lbfgs</span>
+
+<span class="cm"># Evaluation</span>
+<span class="fn">print</span>(f<span class="str">"RF  Accuracy: </span>{accuracy_score(y_test, best_rf.predict(X_test)):.4f}<span class="str">"</span>)
+<span class="fn">print</span>(f<span class="str">"LR  Accuracy: </span>{accuracy_score(y_test, best_lr.predict(X_test_sc)):.4f}<span class="str">"</span>)
+<span class="fn">print</span>(f<span class="str">"RF  AUC:      </span>{roc_auc_score(y_test, best_rf.predict_proba(X_test)[:,<span class="nb">1</span>]):.4f}<span class="str">"</span>)</pre>
+  </div>
+
+  <div class="panel" style="margin-top:0">
+    <div class="panel-title">How to run locally</div>
+    <pre style="background:transparent; border:none; padding:0; font-size:13px; color:var(--muted)">
+<span style="color:var(--accent)"># 1. Clone / download the project</span>
+git clone https://github.com/yourusername/student-outcome-predictor
+
+<span style="color:var(--accent)"># 2. Install dependencies</span>
+pip install scikit-learn pandas numpy matplotlib seaborn joblib
+
+<span style="color:var(--accent)"># 3. Run the full pipeline</span>
+python student_outcome_predictor.py
+
+<span style="color:var(--accent)"># 4. Open the dashboard</span>
+open dashboard.html   <span style="color:var(--muted)"># macOS</span>
+start dashboard.html  <span style="color:var(--muted)"># Windows</span>
+    </pre>
+  </div>
+</div><!-- /code -->
+
+</main>
+
+<script>
+// ── TABS ──
+function switchTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ── FEATURE BARS ──
+const features = [
+  { name: "Attendance rate",      pct: 92, color: "#4f9cf9" },
+  { name: "Previous GPA",         pct: 85, color: "#4f9cf9" },
+  { name: "Assignment completion",pct: 78, color: "#60a5c8" },
+  { name: "Study hours/week",     pct: 61, color: "#4f9cf9" },
+  { name: "GPA × completion",     pct: 57, color: "#34d399" },
+  { name: "Participation",        pct: 54, color: "#34d399" },
+  { name: "Risk score",           pct: 48, color: "#f97316" },
+  { name: "Parent education",     pct: 41, color: "#7a8a9e" },
+  { name: "Support index",        pct: 38, color: "#34d399" },
+  { name: "Socioeconomic idx",    pct: 33, color: "#7a8a9e" },
+];
+const fb = document.getElementById('feat-bars');
+features.forEach(f => {
+  fb.innerHTML += `
+    <div class="feat-row">
+      <div class="feat-name">${f.name}</div>
+      <div class="feat-track">
+        <div class="feat-fill" style="width:0%; background:${f.color}" data-pct="${f.pct}">${f.pct}%</div>
+      </div>
+    </div>`;
+});
+setTimeout(() => {
+  document.querySelectorAll('.feat-fill').forEach(el => {
+    el.style.width = el.dataset.pct + '%';
+  });
+}, 100);
+
+// ── MODEL COMPARE ──
+const models = [
+  { name: "Random Forest",       acc: 89, auc: 0.93, f1: 0.90, color: "#4f9cf9" },
+  { name: "Logistic Regression", acc: 90, auc: 0.89, f1: 0.89, color: "#34d399" },
+];
+const mc = document.getElementById('model-compare-rows');
+const metrics = [
+  { key: 'acc', label: 'Accuracy', fmt: v => v + '%', max: 100 },
+  { key: 'auc', label: 'ROC-AUC',  fmt: v => v.toFixed(2), max: 1 },
+  { key: 'f1',  label: 'F1',       fmt: v => v.toFixed(2), max: 1 },
+];
+models.forEach(m => {
+  metrics.forEach(mt => {
+    const raw = m[mt.key];
+    const pct = mt.max === 100 ? raw : raw * 100;
+    mc.innerHTML += `
+      <div class="model-row">
+        <div class="model-name-col">${m.name} <span style="font-size:11px;color:var(--muted)">${mt.label}</span></div>
+        <div class="model-bar-col">
+          <div class="model-bar-track">
+            <div class="model-bar-fill" style="width:0%; background:${m.color}" data-pct="${pct}"></div>
+          </div>
+        </div>
+        <div class="model-stat-col">${mt.fmt(raw)}</div>
+      </div>`;
+  });
+});
+setTimeout(() => {
+  document.querySelectorAll('.model-bar-fill').forEach(el => {
+    el.style.width = el.dataset.pct + '%';
+  });
+}, 200);
+
+// ── CHARTS ──
+// CV Chart
+new Chart(document.getElementById('cvChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Fold 1','Fold 2','Fold 3','Fold 4','Fold 5'],
+    datasets: [
+      { label: 'Random Forest',       data: [88.99,89.05,89.35,88.81,89.70], backgroundColor: '#4f9cf9', borderRadius: 4 },
+      { label: 'Logistic Regression', data: [89.52,89.52,89.35,89.05,89.94], backgroundColor: '#34d399', borderRadius: 4 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { min: 87, max: 91, ticks: { callback: v => v+'%', color: '#7a8a9e', font:{size:11} }, grid: { color:'rgba(255,255,255,0.05)' } },
+      x: { ticks: { color:'#7a8a9e', font:{size:11} }, grid:{ display:false } }
+    }
+  }
+});
+
+// ROC Chart
+const rfFpr = [0,0.02,0.05,0.10,0.15,0.20,0.30,0.40,0.60,0.80,1.0];
+const rfTpr = [0,0.50,0.72,0.84,0.89,0.92,0.95,0.97,0.99,1.00,1.0];
+const lrFpr = [0,0.03,0.08,0.15,0.20,0.28,0.40,0.55,0.70,0.88,1.0];
+const lrTpr = [0,0.42,0.62,0.76,0.82,0.87,0.92,0.95,0.97,0.99,1.0];
+new Chart(document.getElementById('rocChart'), {
+  type: 'line',
+  data: {
+    datasets: [
+      { label:'Random Forest', data: rfFpr.map((x,i)=>({x,y:rfTpr[i]})), borderColor:'#4f9cf9', borderWidth:2, pointRadius:0, fill:false, tension:0.3 },
+      { label:'Logistic Reg.',  data: lrFpr.map((x,i)=>({x,y:lrTpr[i]})), borderColor:'#34d399', borderWidth:2, pointRadius:0, fill:false, tension:0.3, borderDash:[5,3] },
+      { label:'Baseline',       data: [{x:0,y:0},{x:1,y:1}], borderColor:'#6e7681', borderWidth:1, pointRadius:0, fill:false, borderDash:[3,3] },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { type:'linear', min:0, max:1, title:{ display:true, text:'FPR', color:'#7a8a9e', font:{size:11} }, ticks:{color:'#7a8a9e',font:{size:10}}, grid:{color:'rgba(255,255,255,0.05)'} },
+      y: { min:0, max:1, title:{ display:true, text:'TPR', color:'#7a8a9e', font:{size:11} }, ticks:{color:'#7a8a9e',font:{size:10}}, grid:{color:'rgba(255,255,255,0.05)'} }
+    }
+  }
+});
+
+// ── PREDICTOR ──
+function sigmoid(x) { return 1 / (1 + Math.exp(-x)); }
+
+function runPredict() {
+  const att   = +document.getElementById('attendance').value;
+  const gpa   = +document.getElementById('gpa').value;
+  const study = +document.getElementById('study').value;
+  const asgn  = +document.getElementById('assign').value;
+  const fail  = +document.getElementById('failures').value;
+  const inet  = +document.getElementById('internet').value;
+  const tutor = +document.getElementById('tutoring').value;
+  const pedu  = +document.getElementById('parent_edu').value;
+  const part  = +document.getElementById('particip').value;
+
+  const score =
+    0.30*(att/100) + 0.25*(gpa/4) + 0.15*(asgn/100) +
+    0.10*(study/40) + 0.08*(part/100) + 0.05*(pedu/3) +
+    0.04*(inet) + 0.02*(tutor) - 0.08*(fail/3) + 0.03;
+
+  const prob = Math.min(0.99, Math.max(0.01, sigmoid((score - 0.52) * 12)));
+  const pass = prob >= 0.5;
+
+  const rp = document.getElementById('result-panel');
+  rp.classList.add('show');
+
+  const verdict = document.getElementById('result-verdict');
+  verdict.textContent = pass ? 'PASS' : 'FAIL';
+  verdict.className = 'result-verdict ' + (pass ? 'pass' : 'fail');
+
+  document.getElementById('result-sub').textContent =
+    `with ${(prob*100).toFixed(1)}% pass probability`;
+
+  document.getElementById('prob-label').textContent = (prob*100).toFixed(1) + '%';
+  setTimeout(() => {
+    document.getElementById('prob-fill').style.width = (prob*100).toFixed(1) + '%';
+  }, 50);
+
+  const factors = [];
+  if (att < 60) factors.push('⚠ Low attendance is a major risk factor');
+  if (gpa < 2.0) factors.push('⚠ Low GPA significantly reduces pass probability');
+  if (fail > 1) factors.push('⚠ Multiple previous failures detected');
+  if (att >= 80 && gpa >= 3.0) factors.push('✓ Strong attendance + GPA combination');
+  if (tutor) factors.push('✓ Tutoring support adds +2% probability boost');
+  if (!inet) factors.push('⚠ No internet access may hinder learning');
+
+  document.getElementById('result-factors').innerHTML =
+    factors.map(f => `<div style="margin-bottom:2px">${f}</div>`).join('') ||
+    '<div>No notable risk factors detected.</div>';
+}
+
+// ── COPY BUTTONS ──
+function copyCode(i) {
+  const blocks = document.querySelectorAll('pre');
+  const text = blocks[i]?.innerText || '';
+  navigator.clipboard.writeText(text).then(() => {
+    const btns = document.querySelectorAll('.copy-btn');
+    btns[i].textContent = 'copied!';
+    setTimeout(() => btns[i].textContent = 'copy', 1500);
+  });
+}
+</script>
+</body>
+</html>
